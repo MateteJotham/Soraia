@@ -1,0 +1,6 @@
+{
+  "name": "Soraia",
+  "description": "A warm, family-first parent guide and habit co-pilot for managing kids' screen-time limits, kid-safe apps, Google Family Link, teen social protections, and gentle limit alerts. Previously prototyped as Kindred.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

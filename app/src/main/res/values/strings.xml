@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Soraia</string>
+    <string name="app_tagline">Calm digital parenting for growing kids</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_guides">Guides</string>
+    <string name="nav_limits">Limits</string>
+    <string name="nav_news">News</string>
+    <string name="nav_alerts">Alerts</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="notification_channel_name">Soraia Habit Alerts</string>
+    <string name="notification_channel_desc">Gentle alerts when a tracked activity approaches or passes a family limit.</string>
+    <string name="auth_audience_note">Designed for parents and guardians (18+).</string>
+</resources>

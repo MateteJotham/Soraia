@@ -1,0 +1,290 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidDateString(s) {
+      return s is string && s.size() == 10 && s.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidOptionalDateString(data, key) {
+      return !(key in data) || data[key] == '' || isValidDateString(data[key]);
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidOptionalTipList(data, key) {
+      return !(key in data) || (data[key] is list && data[key].size() <= 100);
+    }
+
+    function isValidChildProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+        data.ageGroup in ['AGES_3_5', 'AGES_6_9', 'AGES_10_12', 'AGES_13_15', 'AGES_16_17'] &&
+        data.deviceType in ['PHONE', 'TABLET', 'SHARED'] &&
+        data.totalDailyLimitMinutes is int && data.totalDailyLimitMinutes >= 15 && data.totalDailyLimitMinutes <= 720 &&
+        isValidOptionalString(data, 'avatarPreset', 32) &&
+        isValidOptionalString(data, 'avatarPhotoBase64', 45000) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLimitRule(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.childId is string && data.childId.size() >= 1 && data.childId.size() <= 128 &&
+        data.childName is string && data.childName.size() >= 1 && data.childName.size() <= 40 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 50 &&
+        data.category in ['BROWSING', 'VIDEO', 'GAMING', 'SOCIAL', 'LEARNING'] &&
+        data.dailyLimitMinutes is int && data.dailyLimitMinutes >= 5 && data.dailyLimitMinutes <= 720 &&
+        data.usedMinutes is int && data.usedMinutes >= 0 && data.usedMinutes <= 1440 &&
+        data.warningPercent is int && data.warningPercent >= 50 && data.warningPercent <= 95 &&
+        data.weekendBonusMinutes is int && data.weekendBonusMinutes >= 0 && data.weekendBonusMinutes <= 240 &&
+        data.notificationsEnabled is bool &&
+        isValidDateString(data.lastResetDate) &&
+        isValidOptionalDateString(data, 'warningNotifiedDate') &&
+        isValidOptionalDateString(data, 'exceededNotifiedDate') &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChecklistProgress(data, userId, stepId) {
+      return data.userId is string && data.userId == userId &&
+        data.guideId is string && data.guideId.size() >= 1 && data.guideId.size() <= 64 &&
+        data.stepKey is string && data.stepKey == stepId && data.stepKey.size() <= 128 &&
+        isValidOptionalString(data, 'childId', 128) &&
+        data.completed is bool &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLimitAlert(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.limitId is string && data.limitId.size() >= 1 && data.limitId.size() <= 128 &&
+        data.childName is string && data.childName.size() >= 1 && data.childName.size() <= 40 &&
+        data.ruleTitle is string && data.ruleTitle.size() >= 1 && data.ruleTitle.size() <= 50 &&
+        data.severity in ['WARNING', 'EXCEEDED', 'TEST', 'OVERRIDE'] &&
+        data.usedMinutes is int && data.usedMinutes >= 0 && data.usedMinutes <= 1440 &&
+        data.limitMinutes is int && data.limitMinutes >= 1 && data.limitMinutes <= 720 &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 200 &&
+        data.acknowledged is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserPreferences(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
+        isValidOptionalString(data, 'guardianAvatarPreset', 32) &&
+        isValidOptionalString(data, 'guardianAvatarPhotoBase64', 45000) &&
+        isValidOptionalDateString(data, 'dailyTipDismissedDate') &&
+        isValidOptionalTipList(data, 'helpfulTipIds') &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidReviewedApp(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.childId is string && data.childId.size() >= 1 && data.childId.size() <= 128 &&
+        data.childName is string && data.childName.size() >= 1 && data.childName.size() <= 40 &&
+        data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 60 &&
+        data.category in ['BROWSING', 'VIDEO', 'GAMING', 'SOCIAL', 'LEARNING'] &&
+        data.auditStatus in ['ALLOWED', 'NEEDS_FAMILY_LINK_LOCK', 'WATCHLIST'] &&
+        data.notes is string && data.notes.size() <= 240 &&
+        isValidDateString(data.lastCheckedDate) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId}/children/{childId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(childId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(childId) &&
+        incoming().keys().hasAll(['userId', 'name', 'ageGroup', 'deviceType', 'totalDailyLimitMinutes', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'name', 'ageGroup', 'deviceType', 'totalDailyLimitMinutes', 'avatarPreset', 'avatarPhotoBase64', 'createdAt', 'updatedAt']) &&
+        isValidChildProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(childId) &&
+        isValidChildProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'ageGroup', 'deviceType', 'totalDailyLimitMinutes', 'avatarPreset', 'avatarPhotoBase64', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(childId);
+    }
+
+    match /users/{userId}/limits/{limitId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(limitId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(limitId) &&
+        incoming().keys().hasAll([
+          'userId', 'childId', 'childName', 'title', 'category',
+          'dailyLimitMinutes', 'usedMinutes', 'warningPercent',
+          'weekendBonusMinutes', 'notificationsEnabled', 'lastResetDate',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'childId', 'childName', 'title', 'category',
+          'dailyLimitMinutes', 'usedMinutes', 'warningPercent',
+          'weekendBonusMinutes', 'notificationsEnabled', 'lastResetDate',
+          'warningNotifiedDate', 'exceededNotifiedDate',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidLimitRule(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(limitId) &&
+        isValidLimitRule(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'childId', 'childName', 'title', 'category',
+          'dailyLimitMinutes', 'usedMinutes', 'warningPercent',
+          'weekendBonusMinutes', 'notificationsEnabled',
+          'lastResetDate', 'warningNotifiedDate', 'exceededNotifiedDate',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(limitId);
+    }
+
+    match /users/{userId}/checklists/{stepId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(stepId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(stepId) &&
+        incoming().keys().hasAll(['userId', 'guideId', 'stepKey', 'completed', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'guideId', 'stepKey', 'childId', 'completed', 'updatedAt']) &&
+        isValidChecklistProgress(incoming(), userId, stepId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(stepId) &&
+        isValidChecklistProgress(incoming(), userId, stepId) &&
+        incoming().userId == existing().userId &&
+        incoming().guideId == existing().guideId &&
+        incoming().stepKey == existing().stepKey &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(stepId);
+    }
+
+    match /users/{userId}/alerts/{alertId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(alertId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(alertId) &&
+        incoming().keys().hasAll([
+          'userId', 'limitId', 'childName', 'ruleTitle', 'severity',
+          'usedMinutes', 'limitMinutes', 'message', 'acknowledged',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'limitId', 'childName', 'ruleTitle', 'severity',
+          'usedMinutes', 'limitMinutes', 'message', 'acknowledged',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidLimitAlert(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(alertId) &&
+        isValidLimitAlert(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['acknowledged', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(alertId);
+    }
+
+    match /users/{userId}/preferences/{prefId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(prefId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(prefId) &&
+        incoming().keys().hasAll(['userId', 'displayMode', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayMode',
+          'guardianAvatarPreset', 'guardianAvatarPhotoBase64',
+          'dailyTipDismissedDate', 'helpfulTipIds',
+          'updatedAt'
+        ]) &&
+        isValidUserPreferences(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(prefId) &&
+        isValidUserPreferences(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayMode',
+          'guardianAvatarPreset', 'guardianAvatarPhotoBase64',
+          'dailyTipDismissedDate', 'helpfulTipIds',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(prefId);
+    }
+
+    match /users/{userId}/reviewedApps/{appId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(appId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(appId) &&
+        incoming().keys().hasAll([
+          'userId', 'childId', 'childName', 'appName', 'category',
+          'auditStatus', 'notes', 'lastCheckedDate', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'childId', 'childName', 'appName', 'category',
+          'auditStatus', 'notes', 'lastCheckedDate', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidReviewedApp(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(appId) &&
+        isValidReviewedApp(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'childId', 'childName', 'appName', 'category',
+          'auditStatus', 'notes', 'lastCheckedDate', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(appId);
+    }
+  }
+}

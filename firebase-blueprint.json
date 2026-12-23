@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "ChildProfile": {
+      "title": "Child Profile",
+      "description": "A child profile configured by the parent for organizing age-appropriate online limits and checklists.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated parent Firebase UID." },
+        "name": { "type": "string", "description": "Display name or nickname for the child (1-40 chars)." },
+        "ageGroup": {
+          "type": "string",
+          "enum": ["AGES_3_5", "AGES_6_9", "AGES_10_12", "AGES_13_15", "AGES_16_17"],
+          "description": "Age bracket used to tailor guidance."
+        },
+        "deviceType": {
+          "type": "string",
+          "enum": ["PHONE", "TABLET", "SHARED"],
+          "description": "Primary device type managed for this child."
+        },
+        "totalDailyLimitMinutes": { "type": "integer", "description": "Overall daily screen-time target (15-720)." },
+        "avatarPreset": { "type": "string", "description": "Optional preset avatar icon key." },
+        "avatarPhotoBase64": { "type": "string", "description": "Optional square-cropped JPEG thumbnail encoded in Base64 (<= 45000 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp; clients submit FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp; clients submit FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "name", "ageGroup", "deviceType", "totalDailyLimitMinutes", "createdAt", "updatedAt"]
+    },
+    "LimitRule": {
+      "title": "Limit Rule",
+      "description": "A tracked online activity limit with warning threshold and daily logged minutes.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "childId": { "type": "string" },
+        "childName": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["BROWSING", "VIDEO", "GAMING", "SOCIAL", "LEARNING"] },
+        "dailyLimitMinutes": { "type": "integer" },
+        "usedMinutes": { "type": "integer" },
+        "warningPercent": { "type": "integer" },
+        "weekendBonusMinutes": { "type": "integer" },
+        "notificationsEnabled": { "type": "boolean" },
+        "lastResetDate": { "type": "string" },
+        "warningNotifiedDate": { "type": "string" },
+        "exceededNotifiedDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "childId", "childName", "title", "category",
+        "dailyLimitMinutes", "usedMinutes", "warningPercent",
+        "weekendBonusMinutes", "notificationsEnabled", "lastResetDate",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ChecklistProgress": {
+      "title": "Checklist Progress",
+      "description": "Tracks whether a parent completed a setup guide or security audit step globally or for a specific child.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "guideId": { "type": "string" },
+        "stepKey": { "type": "string" },
+        "childId": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "guideId", "stepKey", "completed", "updatedAt"]
+    },
+    "LimitAlert": {
+      "title": "Limit Alert",
+      "description": "Logged warning, limit-exceeded, override, or test notification event for parent review.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "limitId": { "type": "string" },
+        "childName": { "type": "string" },
+        "ruleTitle": { "type": "string" },
+        "severity": { "type": "string", "enum": ["WARNING", "EXCEEDED", "TEST", "OVERRIDE"] },
+        "usedMinutes": { "type": "integer" },
+        "limitMinutes": { "type": "integer" },
+        "message": { "type": "string" },
+        "acknowledged": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "limitId", "childName", "ruleTitle", "severity",
+        "usedMinutes", "limitMinutes", "message", "acknowledged",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "UserPreferences": {
+      "title": "User Preferences",
+      "description": "Per-parent display mode, guardian avatar, and tip preferences synced across devices.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "guardianAvatarPreset": { "type": "string", "description": "Optional guardian preset avatar key." },
+        "guardianAvatarPhotoBase64": { "type": "string", "description": "Optional square-cropped JPEG thumbnail encoded in Base64 (<= 45000 chars)." },
+        "dailyTipDismissedDate": { "type": "string", "description": "ISO date (yyyy-MM-dd) when the guardian dismissed the daily tip card." },
+        "helpfulTipIds": { "type": "array", "items": { "type": "string" }, "description": "Tip IDs saved or marked helpful by the guardian." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayMode", "updatedAt"]
+    },
+    "ReviewedApp": {
+      "title": "Reviewed App Inventory Entry",
+      "description": "Manual guardian-logged audit entry for an app installed on a child's device. Not gathered via background scanning.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "childId": { "type": "string" },
+        "childName": { "type": "string" },
+        "appName": { "type": "string" },
+        "category": { "type": "string", "enum": ["BROWSING", "VIDEO", "GAMING", "SOCIAL", "LEARNING"] },
+        "auditStatus": { "type": "string", "enum": ["ALLOWED", "NEEDS_FAMILY_LINK_LOCK", "WATCHLIST"] },
+        "notes": { "type": "string" },
+        "lastCheckedDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "childId", "childName", "appName", "category",
+        "auditStatus", "notes", "lastCheckedDate", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/children/{childId}": {
+      "schema": { "$ref": "#/entities/ChildProfile" },
+      "description": "Parent-managed child profiles with optional avatar preset or cropped photo."
+    },
+    "/users/{userId}/limits/{limitId}": {
+      "schema": { "$ref": "#/entities/LimitRule" },
+      "description": "Activity screen-time limits and daily progress scoped per authenticated parent."
+    },
+    "/users/{userId}/checklists/{stepId}": {
+      "schema": { "$ref": "#/entities/ChecklistProgress" },
+      "description": "Setup guide and security audit checklist completion per child or household."
+    },
+    "/users/{userId}/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/LimitAlert" },
+      "description": "Limit warning, exceeded, override, and test alert history."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "Per-parent display mode, guardian avatar, and tip state."
+    },
+    "/users/{userId}/reviewedApps/{appId}": {
+      "schema": { "$ref": "#/entities/ReviewedApp" },
+      "description": "Manual per-kid reviewed/installed apps audit inventory."
+    }
+  }
+}
